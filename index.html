@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula de programación · POO</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#1a1918);--card:light-dark(#fff,#24231f);--ink:light-dark(#1f1e1d,#ecebe6);--mute:light-dark(#6b6862,#a9a69e);--line:light-dark(#e2ded5,#3a3833);--coral:#d97757;--ok:light-dark(#2f7a55,#6cc49a);--oksoft:light-dark(#e1f1e7,#1f3a2c);--bad:light-dark(#b23a2e,#f08a7e);--warn:light-dark(#8a6414,#e6c27a);--warnsoft:light-dark(#faf0d6,#3a3220)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+header h1{font-size:1.1rem;margin:0}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
+button.p{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 11px}
+label{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag{font-size:.78rem;border-radius:99px;padding:2px 10px;background:var(--line)}
+.tag.ok{background:var(--oksoft);color:var(--ok)}.tag.warn{background:var(--warnsoft);color:var(--warn)}
+pre,textarea.code{font:14px/1.5 ui-monospace,"JetBrains Mono",Consolas,monospace;tab-size:4}
+pre{background:#1a1918;color:#e6e2d8;border-radius:8px;padding:12px;overflow:auto;white-space:pre-wrap;margin:8px 0}
+textarea.code{min-height:320px;background:#1a1918;color:#e6e2d8;border-color:#3a3833;white-space:pre;overflow:auto}
+.msg{padding:10px 14px;border-radius:8px;margin:12px 0;background:var(--warnsoft);color:var(--warn)}.msg.err{background:#f8e3e0;color:var(--bad)}
+.mute{color:var(--mute);font-size:.9rem}
+.enun{white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><h1>Aula de programación · POO</h1><div class="row" id="top"></div></header>
+<main id="app"></main>
+
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://jhtpssoxbdabbgcmqovw.supabase.co','sb_publishable_JpZcWd7edBpOgLoX7lhgKQ_6JRRUqBp');
+const $app = document.getElementById('app'), $top = document.getElementById('top');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DOM='@aula.example', usr = e => String(e||'').replace(DOM,'');
+const fecha = d => new Date(d).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
+let perfil = null, tab = 'ejercicios';
+
+function aviso(t, err){ const d=document.createElement('div'); d.className='msg'+(err?' err':''); d.textContent=t; $app.prepend(d); setTimeout(()=>d.remove(),5000); }
+async function run(p, ok){ const {data,error}=await p; if(error){aviso(error.message,true);return null;} if(ok)aviso(ok); return data ?? true; }
+
+/* ---------- sesión ---------- */
+async function init(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(!session){ perfil=null; return vistaLogin(); }
+  const {data,error} = await sb.from('perfiles').select('*').eq('id',session.user.id).single();
+  if(error||!data){ await sb.auth.signOut(); return vistaLogin(); }
+  perfil = data;
+  $top.innerHTML = `<span class="mute">${esc(perfil.nombre||usr(perfil.email))} · ${perfil.rol}</span><button id="out">Salir</button>`;
+  document.getElementById('out').onclick = async()=>{ await sb.auth.signOut(); $top.innerHTML=''; init(); };
+  if(perfil.rol==='profesor') return vistaProfesor();
+  if(!perfil.aprobado) return $app.innerHTML=`<div class="card"><h2>Cuenta pendiente</h2><p>Tu acceso está desactivado. Habla con tu profesor.</p></div>`;
+  vistaAlumnoLista();
+}
+
+function vistaLogin(){
+  $top.innerHTML='';
+  $app.innerHTML=`<div class="card" style="max-width:400px;margin:40px auto">
+  <h2>Iniciar sesión</h2>
+  <form id="f">
+    <label>Usuario</label><input name="usuario" required autocomplete="username" autocapitalize="off" spellcheck="false">
+    <label>Contraseña</label><input name="pass" type="password" required autocomplete="current-password">
+    <div class="row" style="margin-top:16px"><button class="p">Entrar</button></div>
+  </form><p class="mute">Las cuentas las crea el profesor. Si no tienes una, pídele tu usuario y contraseña.</p></div>`;
+  document.getElementById('f').onsubmit=async e=>{
+    e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
+    const {error}=await sb.auth.signInWithPassword({email:f.usuario.trim().toLowerCase()+DOM,password:f.pass});
+    if(error) return aviso(error.message==='Invalid login credentials'?'Usuario o contraseña incorrectos':error.message,true);
+    init();
+  };
+}
+
+/* ---------- alumno ---------- */
+async function vistaAlumnoLista(){
+  const [ej,en]=await Promise.all([
+    sb.from('ejercicios').select('id,titulo').order('creado_en'),
+    sb.from('entregas').select('ejercicio_id,intento,nota,reintento_permitido').order('intento')]);
+  if(ej.error||en.error) return aviso((ej.error||en.error).message,true);
+  const ult={}; en.data.forEach(e=>ult[e.ejercicio_id]=e);
+  $app.innerHTML=`<h2>Ejercicios</h2>`+(ej.data.length?ej.data.map(x=>{
+    const u=ult[x.id]; let t='<span class="tag">Sin enviar</span>';
+    if(u) t = u.reintento_permitido?'<span class="tag warn">Puedes reintentar</span>':u.nota!=null?`<span class="tag ok">Nota ${u.nota}</span>`:'<span class="tag">Enviado, pendiente de corregir</span>';
+    return `<div class="card row"><b class="sp">${esc(x.titulo)}</b>${t}<button data-id="${x.id}">Abrir</button></div>`;
+  }).join(''):'<p class="mute">Todavía no hay ejercicios publicados.</p>');
+  $app.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>vistaEjercicio(+b.dataset.id));
+}
+
+async function vistaEjercicio(id){
+  const [ej,en]=await Promise.all([
+    sb.from('ejercicios').select('*').eq('id',id).single(),
+    sb.from('entregas').select('*').eq('ejercicio_id',id).order('intento',{ascending:false})]);
+  if(ej.error||en.error) return aviso((ej.error||en.error).message,true);
+  const x=ej.data, hist=en.data, puede = !hist.length || hist[0].reintento_permitido;
+  $app.innerHTML=`<button id="v">← Ejercicios</button><h2>${esc(x.titulo)}</h2><div class="card enun">${esc(x.enunciado)}</div>
+  ${hist.map(h=>`<div class="card"><div class="row"><b>Intento ${h.intento}</b><span class="mute sp">${fecha(h.enviada_en)}</span>${h.nota!=null?`<span class="tag ok">Nota ${h.nota}</span>`:'<span class="tag">Pendiente</span>'}</div><pre>${esc(h.codigo)}</pre>${h.comentario?`<p><b>Comentario del profesor:</b><br>${esc(h.comentario).replace(/\n/g,'<br>')}</p>`:''}${h.reintento_permitido?'<p class="tag warn">El profesor te permite reintentarlo</p>':''}</div>`).join('')}
+  ${puede?`<div class="card"><label>${hist.length?'Nuevo intento':'Tu código'} (Tab = 4 espacios)</label><textarea class="code" id="cod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${esc(hist[0]?.codigo ?? x.plantilla)}</textarea><div class="row" style="margin-top:12px"><button class="p" id="env">Enviar</button><span class="mute">Escribe como si fuera en papel: nadie ejecutará tu código.</span></div></div>`:''}`;
+  document.getElementById('v').onclick=vistaAlumnoLista;
+  if(puede){
+    const ta=document.getElementById('cod');
+    ta.onkeydown=e=>{ if(e.key==='Tab'){ e.preventDefault(); const s=ta.selectionStart; ta.setRangeText('    ',s,ta.selectionEnd,'end'); } };
+    document.getElementById('env').onclick=async()=>{
+      const codigo=ta.value.trim(); if(!codigo) return aviso('Escribe algo antes de enviar',true);
+      if(!confirm('¿Enviar ahora? No podrás cambiarlo después.')) return;
+      const {error}=await sb.from('entregas').insert({ejercicio_id:id,codigo,alumno_id:perfil.id});
+      if(error) return aviso(error.message,true);
+      vistaEjercicio(id); aviso('Enviado');
+    };
+  }
+}
+
+/* ---------- profesor ---------- */
+function vistaProfesor(){
+  $app.innerHTML=`<div class="tabs">${['ejercicios','entregas','alumnos'].map(t=>`<button data-t="${t}" class="${t===tab?'on':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div><div id="t"></div>`;
+  $app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;vistaProfesor();});
+  ({ejercicios:profEjercicios,entregas:profEntregas,alumnos:profAlumnos})[tab]();
+}
+const $t=()=>document.getElementById('t');
+
+async function profEjercicios(){
+  const {data,error}=await sb.from('ejercicios').select('*').order('creado_en',{ascending:false});
+  if(error) return aviso(error.message,true);
+  $t().innerHTML=`<div class="row"><h2 class="sp">Ejercicios</h2><button class="p" id="nuevo">+ Nuevo</button></div>`+data.map(x=>`<div class="card row"><b class="sp">${esc(x.titulo)}</b><span class="tag ${x.publicado?'ok':''}">${x.publicado?'Publicado':'Borrador'}</span><button data-e="${x.id}">Editar</button></div>`).join('');
+  document.getElementById('nuevo').onclick=()=>formEjercicio({titulo:'',enunciado:'',plantilla:'',publicado:false});
+  $t().querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>formEjercicio(data.find(x=>x.id==b.dataset.e)));
+}
+function formEjercicio(x){
+  $t().innerHTML=`<div class="card"><h2>${x.id?'Editar':'Nuevo'} ejercicio</h2>
+  <label>Título</label><input id="ti" value="${esc(x.titulo)}">
+  <label>Enunciado</label><textarea id="en" rows="8">${esc(x.enunciado)}</textarea>
+  <label>Código inicial (opcional, el alumno lo verá en el recuadro)</label><textarea class="code" id="pl" style="min-height:140px" spellcheck="false">${esc(x.plantilla)}</textarea>
+  <label><input type="checkbox" id="pu" style="width:auto" ${x.publicado?'checked':''}> Publicado (visible para los alumnos)</label>
+  <div class="row" style="margin-top:14px"><button class="p" id="g">Guardar</button><button id="c">Cancelar</button><span class="sp"></span>${x.id?'<button id="d">Borrar</button>':''}</div></div>`;
+  document.getElementById('c').onclick=profEjercicios;
+  document.getElementById('g').onclick=async()=>{
+    const r={titulo:ti.value.trim(),enunciado:en.value.trim(),plantilla:pl.value,publicado:pu.checked};
+    if(!r.titulo||!r.enunciado) return aviso('Título y enunciado son obligatorios',true);
+    const ok=await run(x.id?sb.from('ejercicios').update(r).eq('id',x.id):sb.from('ejercicios').insert(r),'Guardado');
+    if(ok) profEjercicios();
+  };
+  if(x.id) document.getElementById('d').onclick=async()=>{
+    if(!confirm('Se borrará el ejercicio y TODAS sus entregas. ¿Seguro?')) return;
+    if(await run(sb.from('ejercicios').delete().eq('id',x.id),'Borrado')) profEjercicios();
+  };
+}
+
+async function profEntregas(){
+  const {data,error}=await sb.from('entregas').select('*,perfiles(nombre,email),ejercicios(titulo)').order('enviada_en',{ascending:false});
+  if(error) return aviso(error.message,true);
+  const pend=data.filter(e=>e.nota==null).length;
+  $t().innerHTML=`<h2>Entregas <span class="mute">(${pend} sin corregir)</span></h2>`+(data.length?data.map(e=>`<div class="card row"><div class="sp"><b>${esc(e.perfiles?.nombre||usr(e.perfiles?.email))}</b> · ${esc(e.ejercicios?.titulo)} · intento ${e.intento}<br><span class="mute">${fecha(e.enviada_en)}</span></div>${e.nota!=null?`<span class="tag ok">Nota ${e.nota}</span>`:'<span class="tag warn">Sin corregir</span>'}<button data-c="${e.id}">${e.nota!=null?'Ver':'Corregir'}</button></div>`).join(''):'<p class="mute">Aún no hay entregas.</p>');
+  $t().querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>corregir(data.find(e=>e.id==b.dataset.c)));
+}
+function corregir(e){
+  $t().innerHTML=`<button id="v">← Entregas</button><h2>${esc(e.ejercicios?.titulo)} · ${esc(e.perfiles?.nombre||usr(e.perfiles?.email))} · intento ${e.intento}</h2>
+  <pre>${esc(e.codigo)}</pre>
+  <div class="card"><label>Nota (0–10)</label><input id="no" type="number" min="0" max="10" step="0.5" value="${e.nota??''}">
+  <label>Comentario</label><textarea id="co" rows="6">${esc(e.comentario??'')}</textarea>
+  <label><input type="checkbox" id="re" style="width:auto" ${e.reintento_permitido?'checked':''}> Permitir que el alumno lo reintente</label>
+  <div class="row" style="margin-top:14px"><button class="p" id="g">Guardar corrección</button></div></div>`;
+  document.getElementById('v').onclick=profEntregas;
+  document.getElementById('g').onclick=async()=>{
+    const n=no.value===''?null:Number(no.value);
+    if(n==null) return aviso('Pon una nota',true);
+    if(n<0||n>10) return aviso('La nota va de 0 a 10',true);
+    if(await run(sb.from('entregas').update({nota:n,comentario:co.value.trim()||null,reintento_permitido:re.checked,corregida_en:new Date().toISOString()}).eq('id',e.id),'Corrección guardada')) profEntregas();
+  };
+}
+
+async function profAlumnos(){
+  const {data,error}=await sb.from('perfiles').select('*').eq('rol','alumno').order('creado_en',{ascending:false});
+  if(error) return aviso(error.message,true);
+  const al=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
+  const P1=['lobo','zorro','oso','gato','halcon','delfin','tigre','panda','koala','buho','cobra','nutria','lince','bisonte','pulpo','erizo'],P2=['rapido','audaz','sereno','bravo','listo','agil','fuerte','claro','noble','alegre','tenaz','sutil'];
+  const genU=()=>P1[al(P1.length)]+'-'+P2[al(P2.length)]+(1000+al(9000));
+  const genP=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('');
+  $t().innerHTML=`<h2>Alumnos</h2><form id="nu" class="card"><b>Crear alumno</b>
+  <label>Nombre y apellidos</label><input name="nombre" required>
+  <label>Usuario (aleatorio)</label><input name="usuario" required value="${genU()}" autocapitalize="off" spellcheck="false">
+  <label>Contraseña (aleatoria, mínimo 8)</label><input name="pass" minlength="8" required value="${genP()}">
+  <div style="margin-top:8px"><button type="button" id="gen">Generar otros</button></div>
+  <div class="row" style="margin-top:12px"><button class="p">Crear</button><span class="mute">Apunta la contraseña y pásasela: luego no se puede ver.</span></div></form>`+(data.length?data.map(a=>`<div class="card row"><div class="sp"><b>${esc(a.nombre||'(sin nombre)')}</b><br><span class="mute">usuario: ${esc(usr(a.email))}</span></div><span class="tag ${a.aprobado?'ok':'warn'}">${a.aprobado?'Aprobado':'Pendiente'}</span><button data-a="${a.id}">${a.aprobado?'Quitar acceso':'Dar acceso'}</button></div>`).join(''):'<p class="mute">Aún no has creado alumnos.</p>');
+  document.getElementById('gen').onclick=()=>{const q=n=>document.querySelector('#nu [name='+n+']'); q('usuario').value=genU(); q('pass').value=genP();};
+  document.getElementById('nu').onsubmit=async e=>{
+    e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
+    const {data:r,error}=await sb.functions.invoke('crear-alumno',{body:f});
+    let msg=error?.message; if(error?.context?.json){ try{msg=(await error.context.json()).error||msg;}catch{} }
+    if(error||r?.error) return aviso(msg||r.error,true);
+    aviso(`Alumno creado. Usuario: ${f.usuario} · Contraseña: ${f.pass}`); profAlumnos();
+  };
+  $t().querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+    const a=data.find(x=>x.id===b.dataset.a);
+    if(await run(sb.from('perfiles').update({aprobado:!a.aprobado}).eq('id',a.id))) profAlumnos();
+  });
+}
+
+init();
+</script>
+</body>
+</html>
