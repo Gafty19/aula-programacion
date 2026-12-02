@@ -4,16 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aula de programación · POO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#1a1918);--card:light-dark(#fff,#24231f);--ink:light-dark(#1f1e1d,#ecebe6);--mute:light-dark(#6b6862,#a9a69e);--line:light-dark(#e2ded5,#3a3833);--coral:#d97757;--ok:light-dark(#2f7a55,#6cc49a);--oksoft:light-dark(#e1f1e7,#1f3a2c);--bad:light-dark(#b23a2e,#f08a7e);--warn:light-dark(#8a6414,#e6c27a);--warnsoft:light-dark(#faf0d6,#3a3220)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.15;text-wrap:balance}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 20px;background:#262624;color:#f3f1ec}
 header h1{font-size:1.1rem;margin:0}
+header .mute{color:#cfccc3}header button{background:transparent;color:#f3f1ec;border-color:#55524b}
+.brand{display:flex;gap:10px;align-items:center}.brand small{display:block;font:400 .75rem Inter;color:#a9a69e}
+svg.bitty{display:block;image-rendering:pixelated}
+.hero{background:#262624;color:#f3f1ec;border-radius:22px;padding:clamp(20px,4vw,36px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin:24px auto;max-width:720px}
+.hero h2{margin:0 0 8px;color:#fff}.hero p{margin:0;color:#cfccc3}
+.term{font:13px/1.6 'JetBrains Mono',monospace;background:#1a1918;border-radius:10px;padding:10px 14px;margin-top:14px;color:#e6e2d8}.term .m{color:#8c887e}.term .g{color:#9fd6b4}.term .k{color:#f0a284}
+.vacio{display:flex;gap:14px;align-items:center;color:var(--mute)}
+@media(max-width:560px){.hero{grid-template-columns:1fr}.hero svg.bitty{justify-self:start}}
 main{max-width:860px;margin:0 auto;padding:24px 16px 64px}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px}
 button.p{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 button:disabled{opacity:.5;cursor:default}
 input,textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 11px}
 label{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 4px}
@@ -22,7 +34,7 @@ label{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 4px}
 .tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tag{font-size:.78rem;border-radius:99px;padding:2px 10px;background:var(--line)}
 .tag.ok{background:var(--oksoft);color:var(--ok)}.tag.warn{background:var(--warnsoft);color:var(--warn)}
-pre,textarea.code{font:14px/1.5 ui-monospace,"JetBrains Mono",Consolas,monospace;tab-size:4}
+pre,textarea.code{font:14px/1.6 "JetBrains Mono",ui-monospace,Consolas,monospace;tab-size:4}
 pre{background:#1a1918;color:#e6e2d8;border-radius:8px;padding:12px;overflow:auto;white-space:pre-wrap;margin:8px 0}
 textarea.code{min-height:320px;background:#1a1918;color:#e6e2d8;border-color:#3a3833;white-space:pre;overflow:auto}
 .msg{padding:10px 14px;border-radius:8px;margin:12px 0;background:var(--warnsoft);color:var(--warn)}.msg.err{background:#f8e3e0;color:var(--bad)}
@@ -31,13 +43,17 @@ textarea.code{min-height:320px;background:#1a1918;color:#e6e2d8;border-color:#3a
 </style>
 </head>
 <body>
-<header><h1>Aula de programación · POO</h1><div class="row" id="top"></div></header>
+<header><div class="brand"><span id="logo" aria-hidden="true"></span><h1>Aula de programación<small>POO básica · 1.º DAM</small></h1></div><div class="row" id="top"></div></header>
 <main id="app"></main>
 
 <script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const sb = createClient('https://jhtpssoxbdabbgcmqovw.supabase.co','sb_publishable_JpZcWd7edBpOgLoX7lhgKQ_6JRRUqBp');
 const $app = document.getElementById('app'), $top = document.getElementById('top');
+const MAP=["..p.p.p.p..",".ccccccccc.","pcccccccccp",".cwkcccwkc.","pcwkcccwkcp",".ccccccccc.","pcccmmmcccp",".ccccccccc.","..l.....l..","..ll....ll..".slice(0,10)];
+const COL={c:'#d97757',p:'#9a9a92',w:'#fff',k:'#1f1e1d',m:'#7a3a24',l:'#3b3a36'};
+const bitty=w=>{let r='';MAP.forEach((row,y)=>[...row].forEach((ch,x)=>{if(COL[ch])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[ch]}"/>`}));return `<svg class="bitty" width="${w}" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`};
+document.getElementById('logo').innerHTML=bitty(36);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOM='@aula.example', usr = e => String(e||'').replace(DOM,'');
 const fecha = d => new Date(d).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
@@ -56,13 +72,14 @@ async function init(){
   $top.innerHTML = `<span class="mute">${esc(perfil.nombre||usr(perfil.email))} · ${perfil.rol}</span><button id="out">Salir</button>`;
   document.getElementById('out').onclick = async()=>{ await sb.auth.signOut(); $top.innerHTML=''; init(); };
   if(perfil.rol==='profesor') return vistaProfesor();
-  if(!perfil.aprobado) return $app.innerHTML=`<div class="card"><h2>Cuenta pendiente</h2><p>Tu acceso está desactivado. Habla con tu profesor.</p></div>`;
+  if(!perfil.aprobado) return $app.innerHTML=`<div class="card vacio">${bitty(56)}<div><h2>Cuenta pendiente</h2><p>Tu acceso está desactivado. Habla con tu profesor.</p></div></div>`;
   vistaAlumnoLista();
 }
 
 function vistaLogin(){
   $top.innerHTML='';
-  $app.innerHTML=`<div class="card" style="max-width:400px;margin:40px auto">
+  $app.innerHTML=`<section class="hero"><div><h2>Aprende POO como si fuera en papel</h2><p>Clases, atributos, constructores y métodos. Escribe tu código, envíalo y tu profesor lo corrige.</p><div class="term" aria-hidden="true"><span class="m">$ </span><span class="k">class</span> Persona {<br>&nbsp;&nbsp;<span class="g">// tu código aquí</span><br>}</div></div>${bitty(110)}</section>
+  <div class="card" style="max-width:400px;margin:0 auto">
   <h2>Iniciar sesión</h2>
   <form id="f">
     <label>Usuario</label><input name="usuario" required autocomplete="username" autocapitalize="off" spellcheck="false">
@@ -88,7 +105,7 @@ async function vistaAlumnoLista(){
     const u=ult[x.id]; let t='<span class="tag">Sin enviar</span>';
     if(u) t = u.reintento_permitido?'<span class="tag warn">Puedes reintentar</span>':u.nota!=null?`<span class="tag ok">Nota ${u.nota}</span>`:'<span class="tag">Enviado, pendiente de corregir</span>';
     return `<div class="card row"><b class="sp">${esc(x.titulo)}</b>${t}<button data-id="${x.id}">Abrir</button></div>`;
-  }).join(''):'<p class="mute">Todavía no hay ejercicios publicados.</p>');
+  }).join(''):`<div class="vacio">${bitty(48)}<span>Todavía no hay ejercicios publicados. Bitty avisa cuando haya.</span></div>`);
   $app.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>vistaEjercicio(+b.dataset.id));
 }
 
@@ -154,7 +171,7 @@ async function profEntregas(){
   const {data,error}=await sb.from('entregas').select('*,perfiles(nombre,email),ejercicios(titulo)').order('enviada_en',{ascending:false});
   if(error) return aviso(error.message,true);
   const pend=data.filter(e=>e.nota==null).length;
-  $t().innerHTML=`<h2>Entregas <span class="mute">(${pend} sin corregir)</span></h2>`+(data.length?data.map(e=>`<div class="card row"><div class="sp"><b>${esc(e.perfiles?.nombre||usr(e.perfiles?.email))}</b> · ${esc(e.ejercicios?.titulo)} · intento ${e.intento}<br><span class="mute">${fecha(e.enviada_en)}</span></div>${e.nota!=null?`<span class="tag ok">Nota ${e.nota}</span>`:'<span class="tag warn">Sin corregir</span>'}<button data-c="${e.id}">${e.nota!=null?'Ver':'Corregir'}</button></div>`).join(''):'<p class="mute">Aún no hay entregas.</p>');
+  $t().innerHTML=`<h2>Entregas <span class="mute">(${pend} sin corregir)</span></h2>`+(data.length?data.map(e=>`<div class="card row"><div class="sp"><b>${esc(e.perfiles?.nombre||usr(e.perfiles?.email))}</b> · ${esc(e.ejercicios?.titulo)} · intento ${e.intento}<br><span class="mute">${fecha(e.enviada_en)}</span></div>${e.nota!=null?`<span class="tag ok">Nota ${e.nota}</span>`:'<span class="tag warn">Sin corregir</span>'}<button data-c="${e.id}">${e.nota!=null?'Ver':'Corregir'}</button></div>`).join(''):`<div class="vacio">${bitty(48)}<span>Aún no hay entregas.</span></div>`);
   $t().querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>corregir(data.find(e=>e.id==b.dataset.c)));
 }
 function corregir(e){
@@ -185,7 +202,7 @@ async function profAlumnos(){
   <label>Usuario (aleatorio)</label><input name="usuario" required value="${genU()}" autocapitalize="off" spellcheck="false">
   <label>Contraseña (aleatoria, mínimo 8)</label><input name="pass" minlength="8" required value="${genP()}">
   <div style="margin-top:8px"><button type="button" id="gen">Generar otros</button></div>
-  <div class="row" style="margin-top:12px"><button class="p">Crear</button><span class="mute">Apunta la contraseña y pásasela: luego no se puede ver.</span></div></form>`+(data.length?data.map(a=>`<div class="card row"><div class="sp"><b>${esc(a.nombre||'(sin nombre)')}</b><br><span class="mute">usuario: ${esc(usr(a.email))}</span></div><span class="tag ${a.aprobado?'ok':'warn'}">${a.aprobado?'Aprobado':'Pendiente'}</span><button data-a="${a.id}">${a.aprobado?'Quitar acceso':'Dar acceso'}</button></div>`).join(''):'<p class="mute">Aún no has creado alumnos.</p>');
+  <div class="row" style="margin-top:12px"><button class="p">Crear</button><span class="mute">Apunta la contraseña y pásasela: luego no se puede ver.</span></div></form>`+(data.length?data.map(a=>`<div class="card row"><div class="sp"><b>${esc(a.nombre||'(sin nombre)')}</b><br><span class="mute">usuario: ${esc(usr(a.email))}</span></div><span class="tag ${a.aprobado?'ok':'warn'}">${a.aprobado?'Aprobado':'Pendiente'}</span><button data-a="${a.id}">${a.aprobado?'Quitar acceso':'Dar acceso'}</button></div>`).join(''):`<div class="vacio">${bitty(48)}<span>Aún no has creado alumnos.</span></div>`);
   document.getElementById('gen').onclick=()=>{const q=n=>document.querySelector('#nu [name='+n+']'); q('usuario').value=genU(); q('pass').value=genP();};
   document.getElementById('nu').onsubmit=async e=>{
     e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
