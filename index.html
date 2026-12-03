@@ -241,6 +241,7 @@ function corregir(e){
 async function profAlumnos(){
   const {data,error}=await sb.from('perfiles').select('*').eq('rol','alumno').order('creado_en',{ascending:false});
   if(error) return aviso(error.message,true);
+  const {data:cr}=await sb.from('credenciales').select('alumno_id,password'); const PW=Object.fromEntries((cr||[]).map(c=>[c.alumno_id,c.password]));
   const al=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n;
   const P1=['lobo','zorro','oso','gato','halcon','delfin','tigre','panda','koala','buho','cobra','nutria','lince','bisonte','pulpo','erizo'],P2=['rapido','audaz','sereno','bravo','listo','agil','fuerte','claro','noble','alegre','tenaz','sutil'];
   const genU=()=>P1[al(P1.length)]+'-'+P2[al(P2.length)]+(1000+al(9000));
@@ -250,15 +251,17 @@ async function profAlumnos(){
   <label>Usuario (aleatorio)</label><input name="usuario" required value="${genU()}" autocapitalize="off" spellcheck="false">
   <label>Contraseña (aleatoria, mínimo 8)</label><input name="pass" minlength="8" required value="${genP()}">
   <div style="margin-top:8px"><button type="button" id="gen">Generar otros</button></div>
-  <div class="row" style="margin-top:12px"><button class="p">Crear</button><span class="mute">Apunta la contraseña y pásasela: luego no se puede ver.</span></div></form>`+(data.length?data.map(a=>`<div class="card row"><div class="sp"><b>${esc(a.nombre||'(sin nombre)')}</b><br><span class="mute">usuario: ${esc(usr(a.email))}</span></div><span class="tag ${a.aprobado?'ok':'warn'}">${a.aprobado?'Aprobado':'Pendiente'}</span><button data-a="${a.id}">${a.aprobado?'Quitar acceso':'Dar acceso'}</button></div>`).join(''):`<div class="vacio">${bitty(48)}<span>Aún no has creado alumnos.</span></div>`);
+  <div class="row" style="margin-top:12px"><button class="p">Crear</button><span class="mute">Pásasela al alumno; luego podrás verla aquí con el ojo.</span></div></form>`+(data.length?data.map(a=>`<div class="card row"><div class="sp"><b>${esc(a.nombre||'(sin nombre)')}</b><br><span class="mute">usuario: ${esc(usr(a.email))}</span><br><span class="mute">contraseña: ${PW[a.id]?`<span class="pw" data-p="${esc(PW[a.id])}">••••••••</span> <button type="button" class="ojo" title="Ver / ocultar" style="padding:2px 8px">👁</button>`:'(no guardada)'}</span></div><span class="tag ${a.aprobado?'ok':'warn'}">${a.aprobado?'Aprobado':'Pendiente'}</span><button data-a="${a.id}">${a.aprobado?'Quitar acceso':'Dar acceso'}</button></div>`).join(''):`<div class="vacio">${bitty(48)}<span>Aún no has creado alumnos.</span></div>`);
   document.getElementById('gen').onclick=()=>{const q=n=>document.querySelector('#nu [name='+n+']'); q('usuario').value=genU(); q('pass').value=genP();};
   document.getElementById('nu').onsubmit=async e=>{
     e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
     const {data:r,error}=await sb.functions.invoke('crear-alumno',{body:{nombre:f.nombre,usuario:f.usuario,password:f.pass}});
     let msg=error?.message; if(error?.context?.json){ try{msg=(await error.context.json()).error||msg;}catch{} }
     if(error||r?.error) return aviso(msg||r.error,true);
+    if(r?.id) await sb.from('credenciales').upsert({alumno_id:r.id,password:f.pass});
     aviso(`Alumno creado. Usuario: ${f.usuario} · Contraseña: ${f.pass}`); profAlumnos();
   };
+  $t().querySelectorAll('.ojo').forEach(o=>o.onclick=()=>{const p=o.previousElementSibling; p.textContent=p.textContent==='••••••••'?p.dataset.p:'••••••••';});
   $t().querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
     const a=data.find(x=>x.id===b.dataset.a);
     if(await run(sb.from('perfiles').update({aprobado:!a.aprobado}).eq('id',a.id))) profAlumnos();
