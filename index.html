@@ -193,15 +193,19 @@ function formEjercicio(x,carpetas){
   <div><label>Orden</label><input id="or" type="number" value="${x.orden??0}" style="width:90px"></div></div>
   <label>Enunciado</label><textarea id="en" rows="8">${esc(x.enunciado)}</textarea>
   <label>Código inicial (opcional, el alumno lo verá en el recuadro)</label><textarea class="code" id="pl" style="min-height:140px" spellcheck="false">${esc(x.plantilla)}</textarea>
+  <label>Solución (solo la ve el profesor)</label><textarea class="code" id="so" style="min-height:140px" spellcheck="false"></textarea>
   <label><input type="checkbox" id="pu" style="width:auto" ${x.publicado?'checked':''}> Publicado (visible para los alumnos)</label>
   <div class="row" style="margin-top:14px"><button class="p" id="g">Guardar</button><button id="c">Cancelar</button><span class="sp"></span>${x.id?'<button id="d">Borrar</button>':''}</div></div>`;
   document.getElementById('c').onclick=profEjercicios;
+  if(x.id) sb.from('soluciones').select('codigo').eq('ejercicio_id',x.id).maybeSingle().then(({data})=>{if(data) so.value=data.codigo});
   document.getElementById('g').onclick=async()=>{
     const r={titulo:ti.value.trim(),enunciado:en.value.trim(),plantilla:pl.value,publicado:pu.checked,carpeta:ca.value.trim()||'Sin carpeta',nivel:+ni.value,orden:+or.value||0};
     if(!r.titulo||!r.enunciado) return aviso('Título y enunciado son obligatorios',true);
     carpetaProf=r.carpeta;
-    const ok=await run(x.id?sb.from('ejercicios').update(r).eq('id',x.id):sb.from('ejercicios').insert(r),'Guardado');
-    if(ok) profEjercicios();
+    let id=x.id,ok;
+    if(id) ok=await run(sb.from('ejercicios').update(r).eq('id',id),'Guardado');
+    else{const {data,error}=await sb.from('ejercicios').insert(r).select('id').single(); if(error) return aviso(error.message,true); id=data.id; ok=true; aviso('Guardado');}
+    if(ok){ if(so.value.trim()) await sb.from('soluciones').upsert({ejercicio_id:id,codigo:so.value}); else if(x.id) await sb.from('soluciones').delete().eq('ejercicio_id',id); profEjercicios(); }
   };
   if(x.id) document.getElementById('d').onclick=async()=>{
     if(!confirm('Se borrará el ejercicio y TODAS sus entregas. ¿Seguro?')) return;
@@ -219,11 +223,13 @@ async function profEntregas(){
 function corregir(e){
   $t().innerHTML=`<button id="v">← Entregas</button><h2>${esc(e.ejercicios?.titulo)} · ${esc(e.perfiles?.nombre||usr(e.perfiles?.email))} · intento ${e.intento}</h2>
   <pre>${esc(e.codigo)}</pre>
+  <details id="sl" class="card" hidden><summary>Solución del profesor</summary><pre id="slc"></pre></details>
   <div class="card"><label>Nota (0–10)</label><input id="no" type="number" min="0" max="10" step="0.5" value="${e.nota??''}">
   <label>Comentario</label><textarea id="co" rows="6">${esc(e.comentario??'')}</textarea>
   <label><input type="checkbox" id="re" style="width:auto" ${e.reintento_permitido?'checked':''}> Permitir que el alumno lo reintente</label>
   <div class="row" style="margin-top:14px"><button class="p" id="g">Guardar corrección</button></div></div>`;
   document.getElementById('v').onclick=profEntregas;
+  sb.from('soluciones').select('codigo').eq('ejercicio_id',e.ejercicio_id).maybeSingle().then(({data})=>{if(data){slc.textContent=data.codigo;sl.hidden=false}});
   document.getElementById('g').onclick=async()=>{
     const n=no.value===''?null:Number(no.value);
     if(n==null) return aviso('Pon una nota',true);
