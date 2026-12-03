@@ -40,6 +40,12 @@ textarea.code{min-height:320px;background:#1a1918;color:#e6e2d8;border-color:#3a
 .msg{padding:10px 14px;border-radius:8px;margin:12px 0;background:var(--warnsoft);color:var(--warn)}.msg.err{background:#f8e3e0;color:var(--bad)}
 .mute{color:var(--mute);font-size:.9rem}
 .enun{white-space:pre-wrap}
+.barra{height:8px;background:var(--line);border-radius:99px;margin-top:10px;overflow:hidden}.barra i{display:block;height:100%;background:var(--coral);border-radius:99px}
+.carpeta{cursor:pointer}.carpeta:hover,.carpeta:focus-visible{border-color:var(--coral)}
+h3.niv{margin:22px 0 4px;font-size:1rem}h3.niv small{font:400 .8rem Inter;color:var(--mute);margin-left:8px}
+h3.niv::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--ok)}h3.niv.n2::before{background:#d9a441}h3.niv.n3::before{background:var(--coral)}
+details.card>summary{cursor:pointer;list-style:none}details.card>summary::-webkit-details-marker{display:none}
+
 </style>
 </head>
 <body>
@@ -95,18 +101,35 @@ function vistaLogin(){
 }
 
 /* ---------- alumno ---------- */
+const NIV={1:['Padawan','Para empezar'],2:['Jedi','Ya dominas lo básico'],3:['Maestro Jedi','Retos']};
+const nomCar=c=>c.replace(/^\d+\s*·\s*/,'');
+let carpetaActual=null;
 async function vistaAlumnoLista(){
   const [ej,en]=await Promise.all([
-    sb.from('ejercicios').select('id,titulo').order('creado_en'),
+    sb.from('ejercicios').select('id,titulo,carpeta,nivel,orden').order('carpeta').order('nivel').order('orden'),
     sb.from('entregas').select('ejercicio_id,intento,nota,reintento_permitido').order('intento')]);
   if(ej.error||en.error) return aviso((ej.error||en.error).message,true);
   const ult={}; en.data.forEach(e=>ult[e.ejercicio_id]=e);
-  $app.innerHTML=`<h2>Ejercicios</h2>`+(ej.data.length?ej.data.map(x=>{
-    const u=ult[x.id]; let t='<span class="tag">Sin enviar</span>';
-    if(u) t = u.reintento_permitido?'<span class="tag warn">Puedes reintentar</span>':u.nota!=null?`<span class="tag ok">Nota ${u.nota}</span>`:'<span class="tag">Enviado, pendiente de corregir</span>';
-    return `<div class="card row"><b class="sp">${esc(x.titulo)}</b>${t}<button data-id="${x.id}">Abrir</button></div>`;
+  const carpetas={}; ej.data.forEach(x=>(carpetas[x.carpeta]??=[]).push(x));
+  const estado=x=>{const u=ult[x.id]; if(!u) return '<span class="tag">Sin enviar</span>';
+    return u.reintento_permitido?'<span class="tag warn">Puedes reintentar</span>':u.nota!=null?`<span class="tag ok">Nota ${u.nota}</span>`:'<span class="tag">Enviado, pendiente de corregir</span>';};
+  if(carpetaActual && carpetas[carpetaActual]){
+    const lista=carpetas[carpetaActual];
+    $app.innerHTML=`<button id="vc">← Carpetas</button><h2>${esc(nomCar(carpetaActual))}</h2>`+[1,2,3].map(n=>{
+      const L=lista.filter(x=>x.nivel===n); if(!L.length) return '';
+      return `<h3 class="niv n${n}">Nivel ${NIV[n][0]} <small>${NIV[n][1]}</small></h3>`+L.map(x=>`<div class="card row"><b class="sp">${esc(x.titulo)}</b>${estado(x)}<button data-id="${x.id}">Abrir</button></div>`).join('');
+    }).join('');
+    document.getElementById('vc').onclick=()=>{carpetaActual=null;vistaAlumnoLista();};
+    $app.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>vistaEjercicio(+b.dataset.id));
+    return;
+  }
+  carpetaActual=null;
+  const nombres=Object.keys(carpetas).sort();
+  $app.innerHTML=`<h2>Tu ruta de aprendizaje</h2><p class="mute">Ve en orden: cada carpeta te prepara para la siguiente. Dentro, empieza por Padawan.</p>`+(nombres.length?nombres.map(c=>{
+    const L=carpetas[c], hechos=L.filter(x=>ult[x.id]).length, pct=Math.round(100*hechos/L.length);
+    return `<div class="card carpeta" data-c="${esc(c)}" tabindex="0" role="button"><div class="row"><b class="sp">${esc(nomCar(c))}</b><span class="mute">${hechos} de ${L.length} enviados</span></div><div class="barra"><i style="width:${pct}%"></i></div></div>`;
   }).join(''):`<div class="vacio">${bitty(48)}<span>Todavía no hay ejercicios publicados. Bitty avisa cuando haya.</span></div>`);
-  $app.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>vistaEjercicio(+b.dataset.id));
+  $app.querySelectorAll('.carpeta').forEach(c=>{const abrir=()=>{carpetaActual=c.dataset.c;vistaAlumnoLista();};c.onclick=abrir;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();}};});
 }
 
 async function vistaEjercicio(id){
@@ -140,24 +163,43 @@ function vistaProfesor(){
 }
 const $t=()=>document.getElementById('t');
 
+let carpetaProf=null;
 async function profEjercicios(){
-  const {data,error}=await sb.from('ejercicios').select('*').order('creado_en',{ascending:false});
+  const {data,error}=await sb.from('ejercicios').select('id,titulo,enunciado,plantilla,publicado,carpeta,nivel,orden').order('carpeta').order('nivel').order('orden');
   if(error) return aviso(error.message,true);
-  $t().innerHTML=`<div class="row"><h2 class="sp">Ejercicios</h2><button class="p" id="nuevo">+ Nuevo</button></div>`+data.map(x=>`<div class="card row"><b class="sp">${esc(x.titulo)}</b><span class="tag ${x.publicado?'ok':''}">${x.publicado?'Publicado':'Borrador'}</span><button data-e="${x.id}">Editar</button></div>`).join('');
-  document.getElementById('nuevo').onclick=()=>formEjercicio({titulo:'',enunciado:'',plantilla:'',publicado:false});
-  $t().querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>formEjercicio(data.find(x=>x.id==b.dataset.e)));
+  const carpetas={}; data.forEach(x=>(carpetas[x.carpeta]??=[]).push(x));
+  $t().innerHTML=`<div class="row"><h2 class="sp">Ejercicios</h2><button class="p" id="nuevo">+ Nuevo</button></div><p class="mute">Los ejercicios aparecen a los alumnos cuando están publicados. Puedes publicar una carpeta entera de golpe y así ir abriendo la ruta poco a poco.</p>`+
+  Object.keys(carpetas).sort().map(c=>{
+    const L=carpetas[c], pub=L.filter(x=>x.publicado).length;
+    return `<details class="card" ${carpetaProf===c?'open':''} data-c="${esc(c)}"><summary class="row"><b class="sp">${esc(nomCar(c))}</b><span class="tag ${pub===L.length?'ok':pub?'warn':''}">${pub} de ${L.length} publicados</span></summary>
+      <div class="row" style="margin:10px 0"><button data-pub="${esc(c)}" data-v="1">Publicar carpeta</button><button data-pub="${esc(c)}" data-v="0">Ocultar carpeta</button></div>`+
+      [1,2,3].map(n=>{const N=L.filter(x=>x.nivel===n); if(!N.length) return ''; return `<h3 class="niv n${n}">Nivel ${NIV[n][0]}</h3>`+N.map(x=>`<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><span class="sp">${esc(x.titulo)}</span><span class="tag ${x.publicado?'ok':''}">${x.publicado?'Publicado':'Borrador'}</span><button data-e="${x.id}">Editar</button></div>`).join('');}).join('')+`</details>`;
+  }).join('');
+  $t().querySelectorAll('details').forEach(d=>d.ontoggle=()=>{if(d.open)carpetaProf=d.dataset.c;});
+  document.getElementById('nuevo').onclick=()=>formEjercicio({titulo:'',enunciado:'',plantilla:'',publicado:false,carpeta:carpetaProf||'',nivel:1,orden:0},Object.keys(carpetas));
+  $t().querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>formEjercicio(data.find(x=>x.id==b.dataset.e),Object.keys(carpetas)));
+  $t().querySelectorAll('[data-pub]').forEach(b=>b.onclick=async()=>{
+    const car=b.dataset.pub, v=b.dataset.v==='1';
+    if(!confirm(`${v?'Publicar':'Ocultar'} TODOS los ejercicios de «${nomCar(car)}»?`)) return;
+    carpetaProf=car;
+    if(await run(sb.from('ejercicios').update({publicado:v}).eq('carpeta',car),v?'Carpeta publicada':'Carpeta oculta')) profEjercicios();
+  });
 }
-function formEjercicio(x){
+function formEjercicio(x,carpetas){
   $t().innerHTML=`<div class="card"><h2>${x.id?'Editar':'Nuevo'} ejercicio</h2>
   <label>Título</label><input id="ti" value="${esc(x.titulo)}">
+  <div class="row"><div class="sp"><label>Carpeta (elige o escribe una nueva, p. ej. «10 · Ficheros»)</label><input id="ca" list="cars" value="${esc(x.carpeta)}"><datalist id="cars">${carpetas.sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+  <div><label>Nivel</label><select id="ni">${[1,2,3].map(n=>`<option value="${n}" ${x.nivel===n?'selected':''}>${NIV[n][0]}</option>`).join('')}</select></div>
+  <div><label>Orden</label><input id="or" type="number" value="${x.orden??0}" style="width:90px"></div></div>
   <label>Enunciado</label><textarea id="en" rows="8">${esc(x.enunciado)}</textarea>
   <label>Código inicial (opcional, el alumno lo verá en el recuadro)</label><textarea class="code" id="pl" style="min-height:140px" spellcheck="false">${esc(x.plantilla)}</textarea>
   <label><input type="checkbox" id="pu" style="width:auto" ${x.publicado?'checked':''}> Publicado (visible para los alumnos)</label>
   <div class="row" style="margin-top:14px"><button class="p" id="g">Guardar</button><button id="c">Cancelar</button><span class="sp"></span>${x.id?'<button id="d">Borrar</button>':''}</div></div>`;
   document.getElementById('c').onclick=profEjercicios;
   document.getElementById('g').onclick=async()=>{
-    const r={titulo:ti.value.trim(),enunciado:en.value.trim(),plantilla:pl.value,publicado:pu.checked};
+    const r={titulo:ti.value.trim(),enunciado:en.value.trim(),plantilla:pl.value,publicado:pu.checked,carpeta:ca.value.trim()||'Sin carpeta',nivel:+ni.value,orden:+or.value||0};
     if(!r.titulo||!r.enunciado) return aviso('Título y enunciado son obligatorios',true);
+    carpetaProf=r.carpeta;
     const ok=await run(x.id?sb.from('ejercicios').update(r).eq('id',x.id):sb.from('ejercicios').insert(r),'Guardado');
     if(ok) profEjercicios();
   };
