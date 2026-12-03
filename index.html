@@ -254,7 +254,7 @@ async function profAlumnos(){
   document.getElementById('gen').onclick=()=>{const q=n=>document.querySelector('#nu [name='+n+']'); q('usuario').value=genU(); q('pass').value=genP();};
   document.getElementById('nu').onsubmit=async e=>{
     e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
-    const {data:r,error}=await sb.functions.invoke('crear-alumno',{body:f});
+    const {data:r,error}=await sb.functions.invoke('crear-alumno',{body:{nombre:f.nombre,usuario:f.usuario,password:f.pass}});
     let msg=error?.message; if(error?.context?.json){ try{msg=(await error.context.json()).error||msg;}catch{} }
     if(error||r?.error) return aviso(msg||r.error,true);
     aviso(`Alumno creado. Usuario: ${f.usuario} · Contraseña: ${f.pass}`); profAlumnos();
