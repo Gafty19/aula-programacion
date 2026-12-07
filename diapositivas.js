@@ -1,6 +1,12 @@
 /* Presentación de la clase intensiva. Teclas: → o espacio avanza (revela paso a paso), ← retrocede, F pantalla completa, G índice. */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+/* ---------- Bitty, la mascota del aula ---------- */
+const PAL = ['#d97757','#e0a537','#4fb286','#4a9fe0','#9b7be0','#e0689a','#33b5c9','#e4783a','#7bbf4f','#c566d9','#e05c5c','#3fb8a0'];
+const BMAP = ['..p.p.p.p..','.ccccccccc.','pcccccccccp','.cwkcccwkc.','pcwkcccwkcp','.ccccccccc.','pcccmmmcccp','.ccccccccc.','..l.....l..','..ll....ll.'];
+const BCOL = {c:'#d97757',p:'#9a9a92',w:'#fff',k:'#1f1e1d',m:'#7a3a24',l:'#3b3a36'};
+const bitty = w => { let r = ''; BMAP.forEach((row, y) => [...row].forEach((ch, x) => { if (BCOL[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${BCOL[ch]}"/>`; })); return `<svg width="${w}" viewBox="0 0 11 10" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`; };
+
 /* ---------- resaltado de Java ---------- */
 const KW = 'public|class|static|void|int|double|boolean|char|if|else|for|while|do|switch|case|break|default|return|new|private|protected|extends|super|this|try|catch|finally|throw|throws|import|enum|final|continue|true|false|null';
 const RE = new RegExp('(\\/\\/.*)|("(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\')|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(' + KW + ')\\b|\\b([A-Z]\\w*)\\b|(@\\w+)', 'g');
@@ -17,16 +23,17 @@ function hl(code){
 }
 function pre(code, marcadas = []){
   const L = hl(code), big = L.length > 13 ? ' small' : '';
-  return `<pre class="code${big}">${L.map((l, i) => `<span class="ln${marcadas.includes(i + 1) ? ' hl' : ''}">${l || ' '}</span>`).join('')}</pre>`;
+  return `<div class="win"><div class="wbar"><i></i><i></i><i></i><span>Main.java</span></div><pre class="code${big}">${L.map((l, i) => `<span class="ln${marcadas.includes(i + 1) ? ' hl' : ''}">${l || ' '}</span>`).join('')}</pre></div>`;
 }
 
 /* ---------- constructores de diapositivas ---------- */
+const nota = t => `<div class="note f"><span class="bt">${bitty(46)}</span><p>${t}</p></div>`;
 const S = []; let K = '';
-const sec = (n, t, obj, min) => { K = `${n} · ${t}`; S.push({cls: 'sec', k: K, html: `<div class="num">${n}</div><h1>${t}</h1><p>${obj}</p><span class="chip">${min} min</span>`}); };
+const sec = (n, t, obj, min) => { K = `${n} · ${t}`; S.push({cls: 'sec', k: K, html: `<div class="num">${n}</div><h1>${t}</h1><p>${obj}</p><span class="chip">${min} min</span><div class="mas">${bitty(210)}</div>`}); };
 const B = (t, items) => S.push({k: K, html: `<h2>${t}</h2><ul class="big">${items.map(i => `<li class="f">${i}</li>`).join('')}</ul>`});
-const C = (t, code, o = {}) => S.push({k: K, html: `<h2>${t}</h2><div class="cols${o.out == null ? ' one' : ''}"><div>${pre(code, o.hl)}${o.note ? `<p class="note f">${o.note}</p>` : ''}</div>${o.out != null ? `<div class="outbox f"><small>SALIDA</small><pre class="out">${esc(o.out)}</pre></div>` : ''}</div>`});
+const C = (t, code, o = {}) => S.push({k: K, html: `<h2>${t}</h2><div class="cols${o.out == null ? ' one' : ''}"><div>${pre(code, o.hl)}${o.note ? nota(o.note) : ''}</div>${o.out != null ? `<div class="win term f"><div class="wbar"><i></i><i></i><i></i><span>Terminal</span></div><pre class="out"><span class="pr">$ java Main</span>\n${esc(o.out)}</pre></div>` : ''}</div>`});
 const Q = (t, code, resp, why) => S.push({k: K, html: `<h2>${t}</h2><div class="quiz"><span class="tagq">Piénsalo 20 segundos</span>${pre(code)}<div class="resp f"><b>${resp}</b><p>${why}</p></div></div>`});
-const D = (t, inner, cap) => S.push({k: K, html: `<h2>${t}</h2>${inner}${cap ? `<p class="note f">${cap}</p>` : ''}`});
+const D = (t, inner, cap) => S.push({k: K, html: `<h2>${t}</h2>${inner}${cap ? nota(cap) : ''}`});
 
 /* ---------- piezas de diagrama ---------- */
 const vars = a => `<div class="vars">${a.map(v => `<div class="var f"><small>${v[0]}</small><b>${v[1]}</b><span>${esc(v[2])}</span></div>`).join('')}</div>`;
@@ -39,7 +46,7 @@ const enter = '<span class="ent">⏎</span>';
 
 /* ---------- el guion de la presentación ---------- */
 const A = agenda(INICIO_DEF);
-S.push({cls: 'portada', k: '', html: `<div class="bits">{ }</div><h1>Java desde cero</h1><p>Clase intensiva · 12 bloques · menos de 6 horas</p><span class="chip">Pulsa → para empezar</span>`});
+S.push({cls: 'portada', k: '', html: `<div class="mas">${bitty(230)}</div><div class="bits">{ }</div><h1>Java desde cero</h1><p>Clase intensiva · 12 bloques · menos de 6 horas</p><span class="chip">Pulsa → para empezar</span>`});
 D('Cómo trabajamos hoy', cards([['1. Lo veo', 'Teoría corta, siempre con un ejemplo en pantalla.'], ['2. Lo escribo', 'Reproduces el código en tu editor y lo ejecutas.'], ['3. Lo practico', 'Fichas por niveles: Padawan, Jedi y Maestro Jedi. En parejas.']]), 'Equivocarse es parte del plan: cada error rojo es una pista, no un castigo.');
 S.push({k: 'Agenda', html: `<h2>El día de hoy</h2><div class="agenda">${A.filas.map(f => f.tipo === 'desc' ? `<div class="ag desc f"><b>${f.de}</b><span>Descanso</span></div>` : `<div class="ag f"><b>${f.de}</b><span>${f.b.t}</span><em>${f.b.min} min</em></div>`).join('')}</div>`});
 
@@ -269,3 +276,6 @@ S.forEach((s, idx) => {
   if (cierra && FIN[nBloque] && nBloque < 11) OUT.push({k: s.k, cls: 'ej', html: `<h2>Ahora tú: ficha ${nBloque}</h2><div class="fichas">${FIN[nBloque].fichas.map(x => `<div class="fch f"><span class="tag n${x.n}">${NIV[x.n]}</span><b>${esc(x.t)}</b></div>`).join('')}</div><p class="note">En <code>intensivo.html</code> tienes los enunciados. Trabaja en parejas.</p>`});
 });
 /* el último bloque (reto) no repite ficha; el cierre ya está */
+
+/* color de acento por bloque */
+OUT.forEach(x => { const n = parseInt(x.k); x.ac = isNaN(n) ? PAL[0] : PAL[n % PAL.length]; });
