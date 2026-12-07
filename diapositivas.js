@@ -17,7 +17,7 @@ function hl(code){
 }
 function pre(code, marcadas = []){
   const L = hl(code), big = L.length > 13 ? ' small' : '';
-  return `<pre class="code${big}">${L.map((l, i) => `<span class="ln${marcadas.includes(i + 1) ? ' hl' : ''}">${l || ' '}</span>`).join('\n')}</pre>`;
+  return `<pre class="code${big}">${L.map((l, i) => `<span class="ln${marcadas.includes(i + 1) ? ' hl' : ''}">${l || ' '}</span>`).join('')}</pre>`;
 }
 
 /* ---------- constructores de diapositivas ---------- */
