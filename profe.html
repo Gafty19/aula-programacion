@@ -9,7 +9,7 @@
 <header><h1>Guion del profesor · Clase intensiva de Java</h1><nav class="noprint"><a href="intensivo.html">Vista alumnos</a><a href="diapositivas.html">Diapositivas</a></nav></header>
 <main>
 <section class="hero"><h2>Agenda, guion y soluciones</h2>
-<p>Esta página no está enlazada desde el aula, pero es pública: quien tenga la dirección puede verla. No la compartas con los alumnos.</p>
+<p>Solo se muestra con una cuenta de profesor: el guion y las soluciones viven en la base de datos, no en esta página.</p>
 <p class="row">Hora de inicio: <input type="time" id="inicio"> <span id="resumen" class="mute" style="color:#cfccc3"></span></p></section>
 <div class="card"><b>Antes de empezar</b><ul>
 <li>Cada alumno con JDK 17+ y un editor (VS Code o IntelliJ). Plan B: un compilador online.</li>
@@ -18,5 +18,22 @@
 <li>Plan de recorte si vais tarde: «Herencia» se queda en demo y «Excepciones» en 10 min; el mini-reto pasa a tarea.</li></ul></div>
 <div id="out"></div>
 </main>
-<script src="clase.js"></script><script src="vista.js"></script><script>pintar(true)</script>
+<script src="clase.js"></script><script src="vista.js"></script>
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const sb = createClient('https://jhtpssoxbdabbgcmqovw.supabase.co','sb_publishable_JpZcWd7edBpOgLoX7lhgKQ_6JRRUqBp');
+const $o = document.getElementById('out');
+const parar = t => { document.querySelector('.hero').hidden = true; document.querySelector('main .card').hidden = true; $o.innerHTML = `<div class="card"><h2>Zona de profesor</h2><p>${t}</p><a class="btn p" href="./">Ir al aula para iniciar sesión</a></div>`; };
+const {data:{session}} = await sb.auth.getSession();
+if (!session) parar('Inicia sesión con una cuenta de profesor para ver el guion y las soluciones.');
+else {
+  const {data:perfil} = await sb.from('perfiles').select('rol').eq('id', session.user.id).single();
+  if (!perfil || perfil.rol !== 'profesor') parar('Tu cuenta no tiene permisos de profesor.');
+  else {
+    const {data, error} = await sb.from('clase_profe').select('bloque,datos');
+    if (error || !data || !data.length) parar('No se pudo cargar el material del profesor' + (error ? ': ' + error.message : '. Falta ejecutar el script SQL de la clase intensiva.'));
+    else { const P = {}; data.forEach(r => P[r.bloque] = r.datos); pintar(true, P); }
+  }
+}
+</script>
 </body></html>

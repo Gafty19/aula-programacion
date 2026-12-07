@@ -1,6 +1,6 @@
 /* Pinta agenda + fichas (+ guion y soluciones si PROFE). Datos en clase.js (de confianza, escritos por el profesor). */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function pintar(PROFE){
+function pintar(PROFE, PRIV){
   const $in = document.getElementById('inicio'), $out = document.getElementById('out');
   const draw = () => {
     const A = agenda($in.value || INICIO_DEF);
@@ -15,13 +15,14 @@ function pintar(PROFE){
     A.filas.filter(f => f.tipo === 'bloque').forEach(f => {
       const b = f.b;
       html += `<section id="b-${b.id}"><h2 style="margin:30px 0 4px">${f.n}. ${esc(b.t)} <span class="mute">· ${f.de}–${f.a}</span></h2><p class="mute">${esc(b.obj)} Repaso en el aula: «${esc(b.aula)}».</p>`;
-      if (PROFE) {
-        html += `<div class="card"><b>Guion</b><ol>${b.guion.map(g => `<li>${g}</li>`).join('')}</ol><div class="trampa"><b>Trampa:</b> ${b.trampa}</div><b>Comprobar</b><ul>${b.check.map(c => `<li>${esc(c[0])}<br><span class="mute">→ ${esc(c[1])}</span></li>`).join('')}</ul></div>`;
+      const P = PROFE && PRIV[b.id];
+      if (P) {
+        html += `<div class="card"><b>Guion</b><ol>${P.guion.map(g => `<li>${g}</li>`).join('')}</ol><div class="trampa"><b>Trampa:</b> ${P.trampa}</div><b>Comprobar</b><ul>${P.check.map(c => `<li>${esc(c[0])}<br><span class="mute">→ ${esc(c[1])}</span></li>`).join('')}</ul></div>`;
       }
       html += `<h3 style="margin:14px 0 4px">Fichas de ejercicios</h3>`;
       b.fichas.forEach((x, i) => {
         html += `<div class="card"><div class="row"><b class="sp">${f.n}.${i+1} ${esc(x.t)}</b><span class="tag n${x.n}">${NIV[x.n]}</span></div><div class="enun">${esc(x.e)}</div>`;
-        if (PROFE) html += `<details class="sol"><summary>Solución</summary><pre>${esc(x.s)}</pre></details>`;
+        if (P && P.sol[i]) html += `<details class="sol"><summary>Solución</summary><pre>${esc(P.sol[i])}</pre></details>`;
         html += `</div>`;
       });
       html += `</section>`;
