@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clase intensiva de Java · Diapositivas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="clase.css">
+<style>
+body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+#s{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4vh 8vw;overflow:auto}
+#s .k{color:var(--coral2);font-weight:600;margin-bottom:8px}
+#s h2{font-size:clamp(28px,5vw,56px);margin-bottom:24px}
+#s ul{font-size:clamp(18px,2.6vw,30px);line-height:1.5;padding-left:1.2em;margin:0 0 20px}#s li{margin:.35em 0}
+#s pre{font-size:clamp(14px,2vw,24px);max-width:100%}
+#s code{font-size:.85em}
+footer{display:flex;align-items:center;gap:12px;padding:8px 16px;background:#262624;color:#cfccc3;font-size:.9rem}
+footer button{background:transparent;border:1px solid #55524b;color:#f3f1ec;border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+footer .bar{flex:1;height:6px;background:#3a3833;border-radius:99px;overflow:hidden}footer .bar i{display:block;height:100%;background:var(--coral)}
+</style></head>
+<body>
+<section id="s" aria-live="polite"></section>
+<footer><a href="intensivo.html" style="color:#f0a284">← Agenda</a><div class="bar"><i id="p"></i></div><span id="n"></span><button id="a">◀</button><button id="b">▶</button></footer>
+<script src="clase.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A = agenda(INICIO_DEF);
+const S = [{k:'Clase intensiva', t:'Java desde cero', b:['Menos de 6 horas, 12 bloques','De «Hola mundo» a clases, herencia y excepciones','Practica cada bloque: fichas Padawan · Jedi · Maestro Jedi']}];
+S.push({k:'Agenda', t:'Hoy', b:A.filas.map(f=>f.tipo==='desc'?`${f.de} · Descanso`:`${f.de} · ${f.b.t}`)});
+BLOQUES.forEach((bl,i)=>{
+  bl.slides.forEach(s => S.push({k:`${i}. ${bl.t}`, t:s.t, b:s.b, c:s.c}));
+  S.push({k:`${i}. ${bl.t}`, t:'Ahora tú', b:bl.fichas.map((x,j)=>`${i}.${j+1} ${x.t} <span class="tag n${x.n}">${NIV[x.n]}</span>`), raw:true});
+});
+S.push({k:'Fin', t:'¡Buen trabajo!', b:['Sigue practicando en el aula de programación','Cada día un ejercicio es mejor que cinco el domingo']});
+let i = 0; const $s = document.getElementById('s');
+function ver(){
+  const x = S[i];
+  $s.innerHTML = `<div class="k">${esc(x.k)}</div><h2>${esc(x.t)}</h2><ul>${x.b.map(l=>`<li>${x.raw||x.k!=='Agenda'?l:esc(l)}</li>`).join('')}</ul>${x.c?`<pre>${esc(x.c)}</pre>`:''}`;
+  document.getElementById('n').textContent = `${i+1} / ${S.length}`;
+  document.getElementById('p').style.width = (100*(i+1)/S.length)+'%';
+  history.replaceState(null,'','#'+(i+1));
+}
+const ir = d => { i = Math.max(0, Math.min(S.length-1, i+d)); ver(); };
+document.getElementById('a').onclick = () => ir(-1); document.getElementById('b').onclick = () => ir(1);
+document.onkeydown = e => { if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();ir(1)} if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();ir(-1)} };
+i = Math.max(0, Math.min(S.length-1, (parseInt(location.hash.slice(1))||1)-1)); ver();
+</script></body></html>

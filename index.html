@@ -91,7 +91,8 @@ function vistaLogin(){
     <label>Usuario</label><input name="usuario" required autocomplete="username" autocapitalize="off" spellcheck="false">
     <label>Contraseña</label><input name="pass" type="password" required autocomplete="current-password">
     <div class="row" style="margin-top:16px"><button class="p">Entrar</button></div>
-  </form><p class="mute">Las cuentas las crea el profesor. Si no tienes una, pídele tu usuario y contraseña.</p></div>`;
+  </form><p class="mute">Las cuentas las crea el profesor. Si no tienes una, pídele tu usuario y contraseña.</p></div>
+  <p style="text-align:center"><a href="intensivo.html">Clase intensiva de Java: agenda y fichas →</a></p>`;
   document.getElementById('f').onsubmit=async e=>{
     e.preventDefault(); const f=Object.fromEntries(new FormData(e.target));
     const {error}=await sb.auth.signInWithPassword({email:f.usuario.trim().toLowerCase()+DOM,password:f.pass});
