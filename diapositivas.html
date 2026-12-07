@@ -29,7 +29,7 @@ BLOQUES.forEach((bl,i)=>{
   bl.slides.forEach(s => S.push({k:`${i}. ${bl.t}`, t:s.t, b:s.b, c:s.c}));
   S.push({k:`${i}. ${bl.t}`, t:'Ahora tú', b:bl.fichas.map((x,j)=>`${i}.${j+1} ${x.t} <span class="tag n${x.n}">${NIV[x.n]}</span>`), raw:true});
 });
-S.push({k:'Fin', t:'¡Buen trabajo!', b:['Sigue practicando en el aula de programación','Cada día un ejercicio es mejor que cinco el domingo']});
+S.push({k:'Fin', t:'¡Buen trabajo!', b:['Sigue practicando en el aula de programación con tu usuario']});
 let i = 0; const $s = document.getElementById('s');
 function ver(){
   const x = S[i];
